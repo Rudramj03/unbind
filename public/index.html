@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unbind — a bindery for PDFs</title>
+<meta name="description" content="Unlock, protect, convert, merge, split and compress PDFs, and shrink or convert images. Twelve tools that each do one job.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..800,0..100,0..1&family=Inter:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%276%27%20fill%3D%27%231D4D4F%27%2F%3E%3Cg%20fill%3D%27%23F3F4F1%27%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%279%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2716%27%20r%3D%271.8%27%2F%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2723%27%20r%3D%271.8%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M17%207h7v18h-7%27%20stroke%3D%27%23F3F4F1%27%20stroke-width%3D%272%27%20fill%3D%27none%27%2F%3E%3C%2Fsvg%3E">
+</head>
+<body>
+
+<a class="skip" href="#workbench">Skip to the tools</a>
+
+<header class="masthead">
+  <a class="wordmark" href="/">
+    <span class="wordmark__stitch" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="wordmark__name">Unbind</span>
+  </a>
+  <nav class="masthead__nav">
+    <a href="#workbench">Tools</a>
+    <a href="#how">How it works</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ─────────────────────────────────────────────── hero / drop zone -->
+  <section class="hero">
+    <div class="hero__copy">
+      <p class="eyebrow">A bindery for PDFs</p>
+      <h1 class="hero__title">Take your documents<br>out of their covers.</h1>
+      <p class="hero__lede">
+        Twelve tools that each do one job. Drop a file in, pick what you need,
+        take it back out. Your files are processed and deleted in the same
+        breath — nothing is stored once the download is on its way.
+      </p>
+      <div class="hero__actions">
+        <button class="btn btn--primary" type="button" data-browse>Choose a file</button>
+        <p class="hero__formats">PDF · DOCX · JPG · PNG · WEBP · TIFF — up to 100&nbsp;MB</p>
+      </div>
+    </div>
+
+    <!-- The drop target is the hero image: a sewn gathering of sheets. -->
+    <div class="hero__stack">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button"
+           aria-label="Drop files here, or press Enter to choose files">
+        <div class="gathering" aria-hidden="true">
+          <div class="sheet sheet--4"></div>
+          <div class="sheet sheet--3"></div>
+          <div class="sheet sheet--2"></div>
+          <div class="sheet sheet--1">
+            <span class="sheet__rule"></span>
+            <span class="sheet__rule"></span>
+            <span class="sheet__rule sheet__rule--short"></span>
+          </div>
+          <div class="binding">
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+        <p class="dropzone__label"><strong>Drop files here</strong><span>or click to browse</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────────────────────────────── workbench -->
+  <section class="workbench" id="workbench">
+    <div class="thread" aria-hidden="true"></div>
+
+    <!-- Files currently loaded -->
+    <div class="panel panel--files" id="filesPanel" hidden>
+      <div class="panel__head">
+        <span class="knot" aria-hidden="true"></span>
+        <h2>Loaded</h2>
+        <span class="tally" id="filesTally"></span>
+        <button class="btn btn--ghost btn--sm" type="button" id="clearFiles">Clear all</button>
+      </div>
+      <ul class="filelist" id="filelist"></ul>
+      <p class="panel__hint" id="orderHint" hidden>Drag to set the order pages are joined in.</p>
+      <button class="btn btn--ghost btn--sm" type="button" data-browse>Add more files</button>
+    </div>
+
+    <!-- Tool picker -->
+    <div class="panel">
+      <div class="panel__head">
+        <span class="knot" aria-hidden="true"></span>
+        <h2>Pick a tool</h2>
+      </div>
+
+      <p class="group">Documents</p>
+
+      <div class="tools" id="tools" role="radiogroup" aria-label="Document tools">
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="unlock">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>
+            </svg>
+          </span>
+          <span class="tool__name">Unlock PDF</span>
+          <span class="tool__desc">Remove a password you already know, so the file opens freely.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="protect">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+          </span>
+          <span class="tool__name">Protect PDF</span>
+          <span class="tool__desc">Lock a file with a password and AES-256 encryption.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="pdf-to-word">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 15h6"/>
+            </svg>
+          </span>
+          <span class="tool__name">PDF to Word</span>
+          <span class="tool__desc">Turn a PDF into a .docx you can edit.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="word-to-pdf">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 21h7a2 2 0 0 0 2-2V8l-5-5H7a2 2 0 0 0-2 2v6"/><path d="M14 3v5h5"/><path d="M3 17h6m-3-3 3 3-3 3"/>
+            </svg>
+          </span>
+          <span class="tool__name">Word to PDF</span>
+          <span class="tool__desc">Turn .doc, .docx, .odt, .rtf or .txt into a PDF.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="merge">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="8" height="11" rx="1.5"/><rect x="13" y="9" width="8" height="11" rx="1.5"/>
+            </svg>
+          </span>
+          <span class="tool__name">Merge PDFs</span>
+          <span class="tool__desc">Join several files into one, in the order you set.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="split">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="8" height="16" rx="1.5"/><path d="M15 4v16" stroke-dasharray="2 3"/><rect x="18" y="4" width="3" height="16" rx="1.5"/>
+            </svg>
+          </span>
+          <span class="tool__name">Split PDF</span>
+          <span class="tool__desc">Pull out a page range, or give every page its own file.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="compress">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><path d="M8 12h8"/>
+            </svg>
+          </span>
+          <span class="tool__name">Compress PDF</span>
+          <span class="tool__desc">Shrink a file by re-encoding the images inside it.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="ocr">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2M20 8V6a2 2 0 0 0-2-2h-2M4 16v2a2 2 0 0 0 2 2h2M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 12h8M8 15h5"/>
+            </svg>
+          </span>
+          <span class="tool__name">Make PDF searchable</span>
+          <span class="tool__desc">Read the text in a scan so you can select and search it.</span>
+        </button>
+      </div>
+
+      <p class="group">Images</p>
+
+      <div class="tools" id="imageTools" role="radiogroup" aria-label="Image tools">
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="compress-image">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 2.5-2.5L20 17"/>
+            </svg>
+          </span>
+          <span class="tool__name">Reduce image size</span>
+          <span class="tool__desc">Shrink a photo by re-encoding it, and cap its width if you like.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="convert-image">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 14h10M14 11l3 3-3 3"/>
+            </svg>
+          </span>
+          <span class="tool__name">Change image format</span>
+          <span class="tool__desc">Rewrite a picture as JPG, PNG or WebP.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="image-to-pdf">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="10" height="9" rx="1.5"/><path d="M17 10h4v9h-8v-3"/>
+            </svg>
+          </span>
+          <span class="tool__name">Images to PDF</span>
+          <span class="tool__desc">Put each picture on its own page, in the order you set.</span>
+        </button>
+
+        <button class="tool" type="button" role="radio" aria-checked="false" data-tool="pdf-to-image">
+          <span class="tool__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M13 3v5h5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/>
+            </svg>
+          </span>
+          <span class="tool__name">PDF to images</span>
+          <span class="tool__desc">Render every page as a JPG or PNG.</span>
+        </button>
+      </div>
+
+      <p class="panel__hint" id="toolHint" hidden></p>
+    </div>
+
+    <!-- Options + run -->
+    <div class="panel panel--run" id="runPanel" hidden>
+      <div class="panel__head">
+        <span class="knot" aria-hidden="true"></span>
+        <h2 id="runTitle">Settings</h2>
+      </div>
+
+      <div class="options" id="options"></div>
+
+      <div class="runbar">
+        <button class="btn btn--primary btn--lg" type="button" id="runBtn">Run</button>
+        <button class="btn btn--ghost" type="button" id="cancelBtn" hidden>Cancel</button>
+        <p class="runbar__status" id="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="progress" id="progress" hidden>
+        <div class="progress__track">
+          <div class="progress__bar" id="progressBar"></div>
+        </div>
+      </div>
+
+      <div class="result" id="result" hidden>
+        <div class="result__info">
+          <p class="result__name" id="resultName"></p>
+          <p class="result__meta" id="resultMeta"></p>
+        </div>
+        <a class="btn btn--foil" id="resultDownload" download>Download</a>
+        <button class="result__dismiss" type="button" id="resultDismiss" aria-label="Dismiss this result">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+               stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="alert" id="alert" hidden></p>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────────── how it works -->
+  <section class="how" id="how">
+    <div class="how__intro">
+      <p class="eyebrow">How it works</p>
+      <h2>Three steps, then it is yours again.</h2>
+    </div>
+    <ol class="steps">
+      <li>
+        <span class="steps__n">01</span>
+        <h3>You send the file</h3>
+        <p>Nothing is uploaded until you press Run. Before that, the file sits in your browser and goes nowhere.</p>
+      </li>
+      <li>
+        <span class="steps__n">02</span>
+        <h3>We do the one job</h3>
+        <p>qpdf handles the passwords, LibreOffice handles the conversions, Ghostscript handles compression. Real tools, not approximations.</p>
+      </li>
+      <li>
+        <span class="steps__n">03</span>
+        <h3>The copy is destroyed</h3>
+        <p>Your file is held in memory for the length of the request and the scratch folder is deleted the moment the result is sent.</p>
+      </li>
+    </ol>
+    <p class="how__note">
+      Unbind removes passwords you have the right to remove. It cannot guess or
+      break a password you do not know, and it is not built to.
+    </p>
+  </section>
+</main>
+
+<footer class="colophon">
+  <p><strong>Unbind</strong> — a bindery for PDFs.</p>
+  <p class="colophon__app">
+    <a href="/unbind.apk" download>Android app</a>
+    <span>APK, sideload — Android 7 and up</span>
+  </p>
+  <p>Built with qpdf, LibreOffice, Ghostscript, Tesseract and pdf-lib.</p>
+</footer>
+
+<input type="file" id="fileInput" multiple hidden
+       accept="application/pdf,.pdf,application/msword,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,application/vnd.oasis.opendocument.text,.odt,application/rtf,.rtf,text/plain,.txt,image/*,.jpg,.jpeg,.png,.webp,.tif,.tiff,.gif,.avif,.heic,.heif">
+
+<script src="/vendor/pdf-lib.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

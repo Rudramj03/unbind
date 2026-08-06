@@ -1,0 +1,199 @@
+==========================================================================
+Unbind — command reference
+==========================================================================
+Path      : /var/www/unbind
+Domain    : https://unbind.13-61-25-153.sslip.io
+Port      : 5010 (Express, server.js — bound to 127.0.0.1, reached via nginx)
+pm2 name  : unbind
+nginx     : /etc/nginx/sites-available/unbind.conf  (see conf.txt)
+Stack     : Node.js + Express 5 · qpdf (passwords) · LibreOffice (Office
+            conversions) · Ghostscript (compression, rendering) · ocrmypdf +
+            Tesseract (OCR) · sharp (images) · pdf-lib (merge/split)
+
+Twelve tools, each doing one job: unlock, protect, PDF<->Word, merge, split,
+compress, OCR, reduce image, convert image, images->PDF, PDF->images.
+
+
+--------------------------------------------------------------------------
+FIRST-TIME SETUP
+--------------------------------------------------------------------------
+cd /var/www/unbind
+npm install
+
+The conversions shell out to real binaries rather than approximating them:
+
+sudo apt-get install -y qpdf ghostscript libreoffice-writer fonts-liberation \
+  ocrmypdf tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd \
+  tesseract-ocr-hin tesseract-ocr-ben tesseract-ocr-fra tesseract-ocr-deu \
+  tesseract-ocr-spa
+
+Check they are all present before blaming the app:
+for c in qpdf gs soffice ocrmypdf tesseract; do command -v $c || echo "MISSING $c"; done
+
+
+--------------------------------------------------------------------------
+RUN
+--------------------------------------------------------------------------
+node server.js            # defaults to port 3000
+PORT=5010 node server.js  # what pm2 runs
+
+
+--------------------------------------------------------------------------
+PM2
+--------------------------------------------------------------------------
+PORT=5010 pm2 start server.js --name unbind --cwd /var/www/unbind   # first time
+pm2 restart unbind --update-env                                     # after editing code
+pm2 stop unbind
+pm2 logs unbind
+pm2 logs unbind --lines 200
+pm2 describe unbind
+pm2 save
+
+There is no ecosystem.config.js here, so `pm2 save` is what makes the process
+survive a reboot. --update-env matters on restart: without it pm2 reuses the
+old environment and PORT/queue overrides are silently ignored.
+
+Conversion failures are logged server-side and never echoed to the browser
+(they name internal paths), so pm2 logs is where to look when a user reports
+"the converter could not finish this document".
+
+
+--------------------------------------------------------------------------
+API
+--------------------------------------------------------------------------
+Every tool is POST /api/<tool> with multipart field `files`.
+
+curl -o out.pdf  localhost:5010/api/unlock        -F files=@in.pdf -F password=secret
+curl -o out.pdf  localhost:5010/api/protect       -F files=@in.pdf -F password=secret
+curl -o out.docx localhost:5010/api/pdf-to-word   -F files=@in.pdf
+curl -o out.docx localhost:5010/api/pdf-to-word   -F files=@scan.pdf -F ocr=true -F languages=eng+hin
+curl -o out.pdf  localhost:5010/api/word-to-pdf   -F files=@in.docx
+curl -o out.pdf  localhost:5010/api/merge         -F files=@a.pdf -F files=@b.pdf
+curl -o out.pdf  localhost:5010/api/split         -F files=@in.pdf -F mode=ranges -F ranges=2-4
+curl -o out.zip  localhost:5010/api/split         -F files=@in.pdf -F mode=each
+curl -o out.pdf  localhost:5010/api/compress      -F files=@in.pdf -F level=strong
+curl -o out.pdf  localhost:5010/api/ocr           -F files=@scan.pdf -F languages=eng -F mode=skip
+curl -o out.jpg  localhost:5010/api/compress-image -F files=@in.jpg -F level=balanced -F maxWidth=1280
+curl -o out.webp localhost:5010/api/convert-image -F files=@in.png -F format=webp
+curl -o out.pdf  localhost:5010/api/image-to-pdf  -F files=@a.jpg -F files=@b.png -F pageSize=a4
+curl -o out.zip  localhost:5010/api/pdf-to-image  -F files=@in.pdf -F format=jpeg -F dpi=150
+
+curl -s localhost:5010/api/health    # {ok, queue:{active,waiting,limit}, languages}
+
+Errors come back as JSON: {"error":"..."} with a 4xx/5xx status. The message
+is written to be shown to the user verbatim.
+
+
+--------------------------------------------------------------------------
+LOAD / QUEUE
+--------------------------------------------------------------------------
+LibreOffice, Ghostscript and Tesseract each hold a whole document in memory,
+and this box runs a dozen other apps. Tools that spawn them are marked heavy
+and run through a semaphore (lib/queue.js) so Unbind cannot OOM the host and
+take its neighbours with it.
+
+  UNBIND_MAX_JOBS          concurrent heavy jobs        default 2
+  UNBIND_MAX_QUEUE         queued before refusing       default 8
+  UNBIND_QUEUE_TIMEOUT_MS  longest wait for a slot      default 90000
+
+PORT=5010 UNBIND_MAX_JOBS=3 pm2 restart unbind --update-env
+
+Past the queue limit requests are refused with 503 and a "try again shortly"
+message rather than accepted and left to starve. Watch it under load:
+
+watch -n1 'curl -s localhost:5010/api/health'
+
+Raising UNBIND_MAX_JOBS on this host is the fastest way to break the other
+sites. Check `free -m` first.
+
+
+--------------------------------------------------------------------------
+OCR
+--------------------------------------------------------------------------
+tesseract --list-langs           # eng hin ben fra deu spa (+ osd)
+ocrmypdf --version
+
+Installed languages are mirrored in two places — keep them in step:
+  lib/ocr.js      OCR_LANGUAGES
+  public/app.js   LANGUAGES
+
+Adding one:
+sudo apt-get install -y tesseract-ocr-<lang>   # then edit both lists above
+
+Runs at roughly a few seconds a page and gives up after 240s, which sits
+below nginx's 300s read timeout so the app is the one that reports it.
+--skip-text (the default) leaves pages that already carry text alone;
+mode=force rasterises and re-reads every page.
+
+
+--------------------------------------------------------------------------
+ANDROID APK
+--------------------------------------------------------------------------
+cd android && ./build.sh          # -> ../public/unbind.apk + android/build/Unbind.apk
+
+Gradle-free aapt2/javac/d8/apksigner flow, same as the other apps here.
+Keystore password comes from $KS_PASS or android/.ks_pass (git-ignored).
+
+KS_PASS=your-keystore-password ./android/build.sh
+
+android/unbind.keystore is the signing identity. Lose it and installed copies
+can never be upgraded — they would have to be uninstalled first. Bump
+versionCode in android/AndroidManifest.xml for every release.
+
+python3 android/make_icons.py     # redraw launcher + splash art
+/opt/android-sdk/build-tools/34.0.0/aapt2 dump badging android/build/Unbind.apk
+/opt/android-sdk/build-tools/34.0.0/apksigner verify android/build/Unbind.apk
+
+The app is a WebView over this site. It needs the JS bridge in
+android/java/com/unbind/app/DownloadBridge.java because a WebView's
+DownloadListener never fires for blob: URLs, which is what every result here
+is — without it the Download button does nothing inside the app.
+
+
+--------------------------------------------------------------------------
+NGINX / TLS
+--------------------------------------------------------------------------
+sudo nano /etc/nginx/sites-available/unbind.conf
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d unbind.13-61-25-153.sslip.io      # first issue
+sudo certbot certificates
+sudo certbot renew --cert-name unbind.13-61-25-153.sslip.io --dry-run
+sudo tail -f /var/log/nginx/error.log
+
+Two settings in the vhost are load-bearing, not decoration:
+  client_max_body_size 110m   nginx defaults to 1m, which would reject almost
+                              every real PDF before it reached the app
+  proxy_read_timeout 300s     a conversion can legitimately run for minutes
+
+A 413 means client_max_body_size; a 504 means the timeouts. Neither is an app
+change. After copying the vhost anywhere, refresh conf.txt in this directory.
+
+
+--------------------------------------------------------------------------
+CHECKS
+--------------------------------------------------------------------------
+curl -I localhost:5010
+curl -s localhost:5010/api/health
+curl -I https://unbind.13-61-25-153.sslip.io
+ss -tlnp | grep 5010
+node -v && npm -v
+free -m                          # heavy conversions are memory-bound
+ls -d /tmp/unbind-* 2>/dev/null   # should be empty; scratch dirs are cleaned
+                                  # in a finally block whether a tool succeeds
+                                  # or fails. Leftovers mean a hard crash.
+
+
+--------------------------------------------------------------------------
+GIT
+--------------------------------------------------------------------------
+git status
+git add -A && git commit -m "message"
+git push origin main
+
+node_modules/ is present in this directory — .gitignore covers it, but check
+before adding everything with -A.
+
+android/.gitignore keeps the signing material out of the repo: .ks_pass,
+build/ and unbind.keystore. The keystore lives only on this server, so back it
+up somewhere off-repo — lose it and installed copies can never be upgraded,
+they have to be uninstalled first.

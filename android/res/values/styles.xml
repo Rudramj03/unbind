@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#F2F3EF</color>
+    <color name="cloth">#1D4D4F</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <!-- Bookcloth, so the very first frame already matches the splash. -->
+        <item name="android:windowBackground">@color/cloth</item>
+        <item name="android:statusBarColor">@color/cloth</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+    </style>
+</resources>

@@ -1,0 +1,21 @@
+{
+  "name": "unbind",
+  "version": "1.0.0",
+  "description": "A bindery for PDFs — unlock, protect, convert, merge, split and compress documents.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "express": "^5.1.0",
+    "multer": "^2.0.2",
+    "pdf-lib": "^1.17.1",
+    "sharp": "^0.35.3"
+  }
+}
